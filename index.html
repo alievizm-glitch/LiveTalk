@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fasiləsiz AZ ↔ RU Səsli Tərcümə</title>
+  <title>iOS MediaRecorder AZ ↔ RU Səsli Tərcümə</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -17,16 +17,35 @@
     }
     .app {
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
       background: #141b29;
       border: 1px solid #243047;
       border-radius: 18px;
       padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
     h1 { margin: 0; font-size: 1.15rem; text-align: center; }
+    .settings {
+      background: #0e1420;
+      border: 1px solid #222e42;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .settings label { font-size: 0.78rem; color: #9fb0cc; }
+    .settings input, .settings select {
+      width: 100%;
+      background: #141b29;
+      color: #f3f6fb;
+      border: 1px solid #2c3b57;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+    }
     .status {
       font-size: 0.85rem;
       color: #9fb0cc;
@@ -34,7 +53,6 @@
       padding: 11px 12px;
       border-radius: 10px;
       border: 1px solid #1f2a3d;
-      min-height: 42px;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -46,34 +64,10 @@
       background: #475569;
       flex-shrink: 0;
     }
-    .dot.active {
-      background: #22c55e;
-      box-shadow: 0 0 8px #22c55e;
+    .dot.rec {
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
     }
-    .turn-indicators {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .turn-box {
-      background: #0e1420;
-      border: 1px solid #222e42;
-      border-radius: 12px;
-      padding: 12px;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .turn-box.active-az {
-      border-color: #3b82f6;
-      background: rgba(29, 110, 242, 0.16);
-    }
-    .turn-box.active-ru {
-      border-color: #14b8a6;
-      background: rgba(13, 148, 136, 0.16);
-    }
-    .turn-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; }
-    .turn-sub { font-size: 0.75rem; color: #8fa3c4; }
     .controls {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -82,21 +76,21 @@
     button {
       border: none;
       border-radius: 12px;
-      padding: 13px 12px;
+      padding: 14px 10px;
       font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
       color: #fff;
     }
-    .btn-auto { background: #16a34a; grid-column: span 2; font-size: 0.98rem; }
     .btn-az { background: #1d6ef2; }
     .btn-ru { background: #0d9488; }
-    .btn-stop { background: #b91c1c; grid-column: span 2; padding: 10px; font-size: 0.85rem; }
+    .btn-send { background: #16a34a; grid-column: span 2; font-size: 0.95rem; }
+    .btn-cancel { background: #b91c1c; grid-column: span 2; padding: 10px; font-size: 0.85rem; }
     .log {
       display: flex;
       flex-direction: column;
       gap: 10px;
-      max-height: 320px;
+      max-height: 300px;
       overflow-y: auto;
     }
     .card {
@@ -109,77 +103,130 @@
     .meta { font-size: 0.74rem; color: #7e92b2; margin-bottom: 5px; }
     .original { color: #dce6f7; margin-bottom: 5px; }
     .translated { color: #4ade80; font-weight: 600; }
+    .hint { font-size: 0.76rem; color: #7e92b2; line-height: 1.4; }
   </style>
 </head>
 <body>
   <div class="app">
-    <h1>Fasiləsiz Dialoq (AZ ↔ RU)</h1>
+    <h1>MediaRecorder Tərcümə (AZ ↔ RU)</h1>
+
+    <div class="settings">
+      <label for="sttProvider">STT Provayder (Whisper uyğun)</label>
+      <select id="sttProvider">
+        <option value="https://api.groq.com/openai/v1/audio/transcriptions">Groq Whisper (whisper-large-v3-turbo)</option>
+        <option value="https://api.openai.com/v1/audio/transcriptions">OpenAI Whisper (whisper-1)</option>
+      </select>
+
+      <label for="apiKey">API Açarı (yalnız bu brauzerdə yadda saxlanılır)</label>
+      <input id="apiKey" type="password" placeholder="gsk_... və ya sk-..." />
+    </div>
 
     <div class="status">
       <span id="dot" class="dot"></span>
-      <span id="statusText">Hazırdır. Fasiləsiz dialoqu başladın.</span>
-    </div>
-
-    <div class="turn-indicators">
-      <div id="boxAz" class="turn-box" title="Növbəni Azərbaycancaya keçir">
-        <div class="turn-title">🇦🇿 Mən (AZ → RU)</div>
-        <div class="turn-sub">Toxunaraq növbəni seç</div>
-      </div>
-      <div id="boxRu" class="turn-box" title="Növbəni Ruscaya keçir">
-        <div class="turn-title">🇷🇺 Həmsöhbət (RU → AZ)</div>
-        <div class="turn-sub">Toxunaraq növbəni seç</div>
-      </div>
+      <span id="statusText">Hazırdır. Danışmaq üçün AZ və ya RU düyməsini basın.</span>
     </div>
 
     <div class="controls">
-      <button id="btnAutoStart" class="btn-auto">🔄 Fasiləsiz Növbəli Dialoqu Başlat</button>
-      <button id="btnAzOnce" class="btn-az">🎙️ Tək cümlə (AZ)</button>
-      <button id="btnRuOnce" class="btn-ru">🎙️ Tək cümlə (RU)</button>
-      <button id="btnStop" class="btn-stop">⏹ Dayandır</button>
+      <button id="btnRecAz" class="btn-az">🎙️ Mən (AZ → RU) Yaz</button>
+      <button id="btnRecRu" class="btn-ru">🎙️ O (RU → AZ) Yaz</button>
+      <button id="btnFinish" class="btn-send">✅ Danışığı Bitir və Tərcümə Et</button>
+      <button id="btnCancel" class="btn-cancel">⏹ Ləğv Et / Dayandır</button>
+    </div>
+
+    <div class="hint">
+      İpucu: Səhifəni mütləq <strong>Safari</strong>-də (WhatsApp daxili brauzerində yox) və <strong>HTTPS</strong> üzərindən açın.
     </div>
 
     <div id="log" class="log"></div>
   </div>
 
   <script>
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const statusText = document.getElementById("statusText");
     const dot = document.getElementById("dot");
     const logEl = document.getElementById("log");
-    const boxAz = document.getElementById("boxAz");
-    const boxRu = document.getElementById("boxRu");
+    const apiKeyInput = document.getElementById("apiKey");
+    const providerSelect = document.getElementById("sttProvider");
+
+    apiKeyInput.value = localStorage.getItem("stt_api_key") || "";
+    providerSelect.value = localStorage.getItem("stt_provider") || providerSelect.value;
+
+    apiKeyInput.addEventListener("input", () => {
+      localStorage.setItem("stt_api_key", apiKeyInput.value.trim());
+    });
+    providerSelect.addEventListener("change", () => {
+      localStorage.setItem("stt_provider", providerSelect.value);
+    });
 
     const MODES = {
-      AZ: { recLang: "az-AZ", src: "az", tgt: "ru", ttsLang: "ru-RU", label: "Mən (AZ → RU)" },
-      RU: { recLang: "ru-RU", src: "ru", tgt: "az", ttsLang: "az-AZ", label: "Həmsöhbət (RU → AZ)" }
+      AZ: { lang: "az", src: "az", tgt: "ru", ttsLang: "ru-RU", label: "Mən (AZ → RU)" },
+      RU: { lang: "ru", src: "ru", tgt: "az", ttsLang: "az-AZ", label: "Həmsöhbət (RU → AZ)" }
     };
 
-    let recognition = null;
-    let isAutoLoop = false;
-    let isSpeaking = false;
-    let isManualStop = false;
-    let currentTurn = "AZ";
-    let restartTimer = null;
+    let mediaRecorder = null;
+    let audioStream = null;
+    let chunks = [];
+    let activeMode = null;
+    let chosenMimeType = "";
 
-    function setStatus(text, active = false) {
-      statusText.textContent = text;
-      dot.classList.toggle("active", active);
+    function setStatus(msg, recording = false) {
+      statusText.textContent = msg;
+      dot.classList.toggle("rec", recording);
     }
 
-    function updateTurnUI(turn) {
-      boxAz.classList.toggle("active-az", turn === "AZ");
-      boxRu.classList.toggle("active-ru", turn === "RU");
+    function pickMimeType() {
+      const candidates = [
+        "audio/mp4",
+        "audio/aac",
+        "audio/webm;codecs=opus",
+        "audio/webm"
+      ];
+      if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return "";
+      for (const type of candidates) {
+        if (MediaRecorder.isTypeSupported(type)) return type;
+      }
+      return "";
     }
 
-    function addLog(directionLabel, original, translated) {
+    function addLog(label, original, translated) {
       const card = document.createElement("div");
       card.className = "card";
       card.innerHTML = `
-        <div class="meta">${directionLabel}</div>
+        <div class="meta">${label}</div>
         <div class="original">Əsl: ${original}</div>
         <div class="translated">Tərcümə: ${translated}</div>
       `;
       logEl.prepend(card);
+    }
+
+    async function transcribeAudio(blob, langCode) {
+      const apiKey = apiKeyInput.value.trim();
+      const endpoint = providerSelect.value;
+      if (!apiKey) {
+        throw new Error("STT API açarı daxil edilməyib.");
+      }
+
+      const ext = blob.type.includes("mp4") ? "m4a" : "webm";
+      const file = new File([blob], `speech.${ext}`, { type: blob.type || "audio/mp4" });
+      const model = endpoint.includes("groq.com") ? "whisper-large-v3-turbo" : "whisper-1";
+
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("model", model);
+      formData.append("language", langCode);
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}` },
+        body: formData
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`STT xətası (${res.status}): ${errText}`);
+      }
+
+      const data = await res.json();
+      return (data.text || "").trim();
     }
 
     async function translateText(text, sourceLang, targetLang) {
@@ -190,173 +237,105 @@
     }
 
     function speakText(text, lang) {
-      return new Promise((resolve) => {
-        if (!("speechSynthesis" in window)) {
-          resolve();
-          return;
-        }
-        isSpeaking = true;
-        window.speechSynthesis.cancel();
-
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = lang;
-        const voices = window.speechSynthesis.getVoices();
-        const shortLang = lang.split("-")[0].toLowerCase();
-        const matched = voices.find(v => v.lang.toLowerCase().startsWith(shortLang));
-        if (matched) utter.voice = matched;
-
-        let finished = false;
-        const finish = () => {
-          if (finished) return;
-          finished = true;
-          isSpeaking = false;
-          resolve();
-        };
-
-        utter.onend = finish;
-        utter.onerror = finish;
-
-        // Bəzi mobil brauzerlərdə onend gecikərsə təhlükəsizlik taymeri
-        const fallbackMs = Math.max(2500, text.length * 85);
-        setTimeout(finish, fallbackMs);
-
-        window.speechSynthesis.speak(utter);
-      });
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang;
+      const voices = window.speechSynthesis.getVoices();
+      const shortLang = lang.split("-")[0].toLowerCase();
+      const matched = voices.find(v => v.lang.toLowerCase().startsWith(shortLang));
+      if (matched) utter.voice = matched;
+      window.speechSynthesis.speak(utter);
     }
 
-    function startListening(turnKey) {
-      if (!SpeechRecognition) {
-        setStatus("Bu brauzer səs tanımanı dəstəkləmir. Chrome istifadə edin.", false);
-        return;
-      }
-      if (isManualStop || isSpeaking) return;
-
-      clearTimeout(restartTimer);
-      if (recognition) {
-        try { recognition.abort(); } catch (_) {}
-        recognition = null;
-      }
-
-      currentTurn = turnKey;
-      updateTurnUI(turnKey);
-      const mode = MODES[turnKey];
-
-      recognition = new SpeechRecognition();
-      recognition.lang = mode.recLang;
-      recognition.interimResults = false;
-      recognition.continuous = false;
-
-      let gotResult = false;
-
-      recognition.onstart = () => {
-        setStatus(`${mode.label} — Dinlənilir... Danışın`, true);
-      };
-
-      recognition.onresult = async (event) => {
-        gotResult = true;
-        const transcript = event.results[0][0].transcript.trim();
-        if (!transcript) return;
-
-        setStatus("Tərcümə edilir...", false);
-        try {
-          const translated = await translateText(transcript, mode.src, mode.tgt);
-          addLog(mode.label, transcript, translated);
-
-          setStatus("Səsləndirilir...", false);
-          await speakText(translated, mode.ttsLang);
-
-          if (isAutoLoop && !isManualStop) {
-            const nextTurn = turnKey === "AZ" ? "RU" : "AZ";
-            restartTimer = setTimeout(() => startListening(nextTurn), 350);
-          } else {
-            setStatus("Hazırdır.", false);
-          }
-        } catch (err) {
-          setStatus("Tərcümə xətası. Yenidən dinlənilir...", false);
-          if (isAutoLoop && !isManualStop) {
-            restartTimer = setTimeout(() => startListening(turnKey), 800);
-          }
-        }
-      };
-
-      recognition.onerror = (event) => {
-        if (isManualStop || isSpeaking) return;
-        if (event.error === "no-speech" || event.error === "aborted") {
-          if (isAutoLoop) {
-            restartTimer = setTimeout(() => startListening(turnKey), 300);
-          }
-          return;
-        }
-        setStatus("Mikrofon xətası: " + event.error, false);
-        if (isAutoLoop) {
-          restartTimer = setTimeout(() => startListening(turnKey), 1200);
-        }
-      };
-
-      recognition.onend = () => {
-        if (!gotResult && isAutoLoop && !isManualStop && !isSpeaking) {
-          restartTimer = setTimeout(() => startListening(turnKey), 300);
-        }
-      };
+    async function startRecording(modeKey) {
+      cleanupStream();
+      activeMode = MODES[modeKey];
+      chunks = [];
 
       try {
-        recognition.start();
-      } catch (_) {}
+        audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        chosenMimeType = pickMimeType();
+        mediaRecorder = chosenMimeType
+          ? new MediaRecorder(audioStream, { mimeType: chosenMimeType })
+          : new MediaRecorder(audioStream);
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          const currentMode = activeMode;
+          const mime = mediaRecorder?.mimeType || chosenMimeType || "audio/mp4";
+          cleanupStream();
+
+          if (!chunks.length || !currentMode) {
+            setStatus("Səs yazılmadı.", false);
+            return;
+          }
+
+          const blob = new Blob(chunks, { type: mime });
+          chunks = [];
+
+          try {
+            setStatus("Səs mətnə çevrilir...", false);
+            const transcript = await transcribeAudio(blob, currentMode.lang);
+            if (!transcript) {
+              setStatus("Nitq aşkarlanmadı. Yenidən cəhd edin.", false);
+              return;
+            }
+
+            setStatus("Tərcümə edilir...", false);
+            const translated = await translateText(transcript, currentMode.src, currentMode.tgt);
+            addLog(currentMode.label, transcript, translated);
+
+            setStatus("Səsləndirilir...", false);
+            speakText(translated, currentMode.ttsLang);
+            setStatus("Hazırdır.", false);
+          } catch (err) {
+            setStatus(err.message || "Emal zamanı xəta baş verdi.", false);
+          }
+        };
+
+        mediaRecorder.start();
+        setStatus(`${activeMode.label} — Səs yazılır... Bitəndə yaşıl düyməyə basın.`, true);
+      } catch (err) {
+        setStatus("Mikrofon açılmadı: " + (err.message || err), false);
+      }
     }
 
-    function stopAll() {
-      isManualStop = true;
-      isAutoLoop = false;
-      isSpeaking = false;
-      clearTimeout(restartTimer);
-
-      if (recognition) {
-        try { recognition.abort(); } catch (_) {}
-        recognition = null;
+    function finishRecording() {
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        setStatus("Səs göndərilir...", false);
+        mediaRecorder.stop();
       }
+    }
+
+    function cleanupStream() {
+      if (audioStream) {
+        audioStream.getTracks().forEach(t => t.stop());
+        audioStream = null;
+      }
+      mediaRecorder = null;
+    }
+
+    function cancelAll() {
+      activeMode = null;
+      chunks = [];
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        try { mediaRecorder.stop(); } catch (_) {}
+      }
+      cleanupStream();
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
-      updateTurnUI(null);
       setStatus("Dayandırıldı.", false);
     }
 
-    document.getElementById("btnAutoStart").addEventListener("click", () => {
-      stopAll();
-      isManualStop = false;
-      isAutoLoop = true;
-      startListening("AZ");
-    });
-
-    document.getElementById("btnAzOnce").addEventListener("click", () => {
-      stopAll();
-      isManualStop = false;
-      isAutoLoop = false;
-      startListening("AZ");
-    });
-
-    document.getElementById("btnRuOnce").addEventListener("click", () => {
-      stopAll();
-      isManualStop = false;
-      isAutoLoop = false;
-      startListening("RU");
-    });
-
-    boxAz.addEventListener("click", () => {
-      if (!isAutoLoop) return;
-      isSpeaking = false;
-      window.speechSynthesis.cancel();
-      startListening("AZ");
-    });
-
-    boxRu.addEventListener("click", () => {
-      if (!isAutoLoop) return;
-      isSpeaking = false;
-      window.speechSynthesis.cancel();
-      startListening("RU");
-    });
-
-    document.getElementById("btnStop").addEventListener("click", stopAll);
+    document.getElementById("btnRecAz").addEventListener("click", () => startRecording("AZ"));
+    document.getElementById("btnRecRu").addEventListener("click", () => startRecording("RU"));
+    document.getElementById("btnFinish").addEventListener("click", finishRecording);
+    document.getElementById("btnCancel").addEventListener("click", cancelAll);
   </script>
 </body>
 </html>
