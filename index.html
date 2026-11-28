@@ -25,6 +25,7 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      position: relative;
     }
     h2 { margin: 0; font-size: 1.15rem; text-align: center; }
     .status {
@@ -66,6 +67,17 @@
       padding: 10px;
       font-size: 0.88rem;
     }
+    .btn-perm {
+      background: #16a34a;
+      width: 100%;
+    }
+    .btn-skip {
+      background: #243047;
+      color: #cbd5e1;
+      width: 100%;
+      padding: 11px;
+      font-size: 0.86rem;
+    }
     .history {
       display: flex;
       flex-direction: column;
@@ -85,9 +97,63 @@
       font-weight: 600;
       margin-top: 4px;
     }
+
+    /* Səs aktivləşdirmə icazə ekranı */
+    .perm-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 10, 16, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+    .perm-overlay.hidden { display: none; }
+    .perm-card {
+      width: 100%;
+      max-width: 420px;
+      background: #141b29;
+      border: 1px solid #2b3a55;
+      border-radius: 18px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: center;
+    }
+    .perm-card h3 { margin: 0; font-size: 1.15rem; }
+    .perm-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: #9fb0cc;
+    }
+    .perm-msg {
+      background: #0e1420;
+      border: 1px solid #222e42;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.82rem;
+      color: #fbbf24;
+      display: none;
+    }
+    .perm-msg.show { display: block; }
   </style>
 </head>
 <body>
+  <div id="permScreen" class="perm-overlay">
+    <div class="perm-card">
+      <h3>🎙️ Səs Aktivləşdirmə İcazəsi</h3>
+      <p>
+        Canlı AZ ↔ RU səsli tərcümənin işləməsi üçün mikrofon və səs tanıma icazəsini aktivləşdirin.
+      </p>
+      <div id="permMsg" class="perm-msg"></div>
+      <button id="btnEnableVoice" class="btn-perm">Səs İcazəsini Aktivləşdir</button>
+      <button id="btnSkipPerm" class="btn-skip">Keç və əsas ekrana bax</button>
+    </div>
+  </div>
+
   <div class="app">
     <h2>Canlı Səsli Tərcümə (AZ ↔ RU)</h2>
     <div id="status" class="status">Hazırdır. Danışmaq üçün düyməyə basın.</div>
@@ -104,11 +170,41 @@
 
   <script>
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const permScreen = document.getElementById("permScreen");
+    const permMsg = document.getElementById("permMsg");
     const statusEl = document.getElementById("status");
     const liveEl = document.getElementById("liveText");
     const historyEl = document.getElementById("history");
 
     let recognition = null;
+
+    function showPermError(text) {
+      permMsg.textContent = text;
+      permMsg.classList.add("show");
+    }
+
+    document.getElementById("btnEnableVoice").addEventListener("click", async () => {
+      permMsg.classList.remove("show");
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach(t => t.stop());
+        }
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.getVoices();
+        }
+        permScreen.classList.add("hidden");
+        statusEl.textContent = "Səs icazəsi aktivdir. Danışmaq üçün düyməyə basın.";
+      } catch (err) {
+        showPermError(
+          "Mikrofon icazəsi alınmadı. iPhone-da Safari və Diktə (Parametrlər > Ümumi > Klaviatura > Dikteni aktivləşdir) parametrlərini yoxlayın."
+        );
+      }
+    });
+
+    document.getElementById("btnSkipPerm").addEventListener("click", () => {
+      permScreen.classList.add("hidden");
+    });
 
     function speakText(text, lang) {
       if (!("speechSynthesis" in window) || !text) return;
