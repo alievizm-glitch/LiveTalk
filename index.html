@@ -3,339 +3,164 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>iOS MediaRecorder AZ ↔ RU Səsli Tərcümə</title>
+  <title>AZ ↔ RU Tərcümə</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
     body {
       margin: 0;
       min-height: 100vh;
-      background: #0b0f17;
-      color: #f3f6fb;
+      background: #0d1117;
+      color: #f0f6fc;
       display: flex;
       justify-content: center;
       padding: 16px;
     }
-    .app {
+    .box {
       width: 100%;
-      max-width: 540px;
-      background: #141b29;
-      border: 1px solid #243047;
-      border-radius: 18px;
-      padding: 20px;
+      max-width: 460px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 16px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
-    h1 { margin: 0; font-size: 1.15rem; text-align: center; }
-    .settings {
-      background: #0e1420;
-      border: 1px solid #222e42;
-      border-radius: 12px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .settings label { font-size: 0.78rem; color: #9fb0cc; }
-    .settings input, .settings select {
-      width: 100%;
-      background: #141b29;
-      color: #f3f6fb;
-      border: 1px solid #2c3b57;
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 0.85rem;
-    }
+    h2 { margin: 0; font-size: 1.1rem; text-align: center; }
     .status {
-      font-size: 0.85rem;
-      color: #9fb0cc;
-      background: #0e1420;
-      padding: 11px 12px;
+      background: #0d1117;
+      border: 1px solid #21262d;
       border-radius: 10px;
-      border: 1px solid #1f2a3d;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      color: #8b949e;
     }
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #475569;
-      flex-shrink: 0;
-    }
-    .dot.rec {
-      background: #ef4444;
-      box-shadow: 0 0 8px #ef4444;
-    }
-    .controls {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     button {
       border: none;
       border-radius: 12px;
       padding: 14px 10px;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       font-weight: 600;
-      cursor: pointer;
       color: #fff;
+      cursor: pointer;
     }
-    .btn-az { background: #1d6ef2; }
-    .btn-ru { background: #0d9488; }
-    .btn-send { background: #16a34a; grid-column: span 2; font-size: 0.95rem; }
-    .btn-cancel { background: #b91c1c; grid-column: span 2; padding: 10px; font-size: 0.85rem; }
-    .log {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 300px;
-      overflow-y: auto;
-    }
-    .card {
-      background: #0e1420;
-      border: 1px solid #222e42;
-      border-radius: 12px;
-      padding: 12px;
+    .az { background: #1f6feb; }
+    .ru { background: #198754; }
+    .stop { background: #da3633; padding: 10px; font-size: 0.85rem; }
+    .manual { display: flex; gap: 8px; }
+    input {
+      flex: 1;
+      background: #0d1117;
+      color: #f0f6fc;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 10px 12px;
       font-size: 0.9rem;
     }
-    .meta { font-size: 0.74rem; color: #7e92b2; margin-bottom: 5px; }
-    .original { color: #dce6f7; margin-bottom: 5px; }
-    .translated { color: #4ade80; font-weight: 600; }
-    .hint { font-size: 0.76rem; color: #7e92b2; line-height: 1.4; }
+    .send-btn { background: #30363d; padding: 10px 14px; font-size: 0.85rem; }
+    .list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; }
+    .item {
+      background: #0d1117;
+      border: 1px solid #21262d;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+    }
+    .tr { color: #3fb950; font-weight: 600; margin-top: 4px; }
   </style>
 </head>
 <body>
-  <div class="app">
-    <h1>MediaRecorder Tərcümə (AZ ↔ RU)</h1>
+  <div class="box">
+    <h2>AZ ↔ RU Səsli Tərcümə</h2>
+    <div id="status" class="status">Hazırdır</div>
 
-    <div class="settings">
-      <label for="sttProvider">STT Provayder (Whisper uyğun)</label>
-      <select id="sttProvider">
-        <option value="https://api.groq.com/openai/v1/audio/transcriptions">Groq Whisper (whisper-large-v3-turbo)</option>
-        <option value="https://api.openai.com/v1/audio/transcriptions">OpenAI Whisper (whisper-1)</option>
-      </select>
-
-      <label for="apiKey">API Açarı (yalnız bu brauzerdə yadda saxlanılır)</label>
-      <input id="apiKey" type="password" placeholder="gsk_... və ya sk-..." />
+    <div class="row">
+      <button id="btnAz" class="az">🎙️ Mən (AZ → RU)</button>
+      <button id="btnRu" class="ru">🎙️ O (RU → AZ)</button>
     </div>
 
-    <div class="status">
-      <span id="dot" class="dot"></span>
-      <span id="statusText">Hazırdır. Danışmaq üçün AZ və ya RU düyməsini basın.</span>
+    <div class="manual">
+      <input id="textInput" type="text" placeholder="Və ya bura yazın..." />
+      <button id="btnSendAz" class="send-btn">AZ→RU</button>
+      <button id="btnSendRu" class="send-btn">RU→AZ</button>
     </div>
 
-    <div class="controls">
-      <button id="btnRecAz" class="btn-az">🎙️ Mən (AZ → RU) Yaz</button>
-      <button id="btnRecRu" class="btn-ru">🎙️ O (RU → AZ) Yaz</button>
-      <button id="btnFinish" class="btn-send">✅ Danışığı Bitir və Tərcümə Et</button>
-      <button id="btnCancel" class="btn-cancel">⏹ Ləğv Et / Dayandır</button>
-    </div>
+    <button id="btnStop" class="stop">Dayandır</button>
 
-    <div class="hint">
-      İpucu: Səhifəni mütləq <strong>Safari</strong>-də (WhatsApp daxili brauzerində yox) və <strong>HTTPS</strong> üzərindən açın.
-    </div>
-
-    <div id="log" class="log"></div>
+    <div id="list" class="list"></div>
   </div>
 
   <script>
-    const statusText = document.getElementById("statusText");
-    const dot = document.getElementById("dot");
-    const logEl = document.getElementById("log");
-    const apiKeyInput = document.getElementById("apiKey");
-    const providerSelect = document.getElementById("sttProvider");
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const statusEl = document.getElementById("status");
+    const listEl = document.getElementById("list");
+    const inputEl = document.getElementById("textInput");
+    let rec = null;
 
-    apiKeyInput.value = localStorage.getItem("stt_api_key") || "";
-    providerSelect.value = localStorage.getItem("stt_provider") || providerSelect.value;
-
-    apiKeyInput.addEventListener("input", () => {
-      localStorage.setItem("stt_api_key", apiKeyInput.value.trim());
-    });
-    providerSelect.addEventListener("change", () => {
-      localStorage.setItem("stt_provider", providerSelect.value);
-    });
-
-    const MODES = {
-      AZ: { lang: "az", src: "az", tgt: "ru", ttsLang: "ru-RU", label: "Mən (AZ → RU)" },
-      RU: { lang: "ru", src: "ru", tgt: "az", ttsLang: "az-AZ", label: "Həmsöhbət (RU → AZ)" }
-    };
-
-    let mediaRecorder = null;
-    let audioStream = null;
-    let chunks = [];
-    let activeMode = null;
-    let chosenMimeType = "";
-
-    function setStatus(msg, recording = false) {
-      statusText.textContent = msg;
-      dot.classList.toggle("rec", recording);
-    }
-
-    function pickMimeType() {
-      const candidates = [
-        "audio/mp4",
-        "audio/aac",
-        "audio/webm;codecs=opus",
-        "audio/webm"
-      ];
-      if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return "";
-      for (const type of candidates) {
-        if (MediaRecorder.isTypeSupported(type)) return type;
-      }
-      return "";
-    }
-
-    function addLog(label, original, translated) {
-      const card = document.createElement("div");
-      card.className = "card";
-      card.innerHTML = `
-        <div class="meta">${label}</div>
-        <div class="original">Əsl: ${original}</div>
-        <div class="translated">Tərcümə: ${translated}</div>
-      `;
-      logEl.prepend(card);
-    }
-
-    async function transcribeAudio(blob, langCode) {
-      const apiKey = apiKeyInput.value.trim();
-      const endpoint = providerSelect.value;
-      if (!apiKey) {
-        throw new Error("STT API açarı daxil edilməyib.");
-      }
-
-      const ext = blob.type.includes("mp4") ? "m4a" : "webm";
-      const file = new File([blob], `speech.${ext}`, { type: blob.type || "audio/mp4" });
-      const model = endpoint.includes("groq.com") ? "whisper-large-v3-turbo" : "whisper-1";
-
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("model", model);
-      formData.append("language", langCode);
-
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}` },
-        body: formData
-      });
-
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`STT xətası (${res.status}): ${errText}`);
-      }
-
-      const data = await res.json();
-      return (data.text || "").trim();
-    }
-
-    async function translateText(text, sourceLang, targetLang) {
-      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sourceLang}&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      return data[0].map(item => item[0]).join("");
-    }
-
-    function speakText(text, lang) {
+    function speak(text, lang) {
       if (!("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = lang;
-      const voices = window.speechSynthesis.getVoices();
-      const shortLang = lang.split("-")[0].toLowerCase();
-      const matched = voices.find(v => v.lang.toLowerCase().startsWith(shortLang));
-      if (matched) utter.voice = matched;
-      window.speechSynthesis.speak(utter);
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang;
+      const v = window.speechSynthesis.getVoices().find(x => x.lang.toLowerCase().startsWith(lang.split("-")[0]));
+      if (v) u.voice = v;
+      window.speechSynthesis.speak(u);
     }
 
-    async function startRecording(modeKey) {
-      cleanupStream();
-      activeMode = MODES[modeKey];
-      chunks = [];
+    async function translateAndSpeak(text, src, tgt, ttsLang, tag) {
+      if (!text.trim()) return;
+      statusEl.textContent = "Tərcümə edilir...";
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${src}&tl=${tgt}&dt=t&q=${encodeURIComponent(text)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const translated = data[0].map(x => x[0]).join("");
 
-      try {
-        audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        chosenMimeType = pickMimeType();
-        mediaRecorder = chosenMimeType
-          ? new MediaRecorder(audioStream, { mimeType: chosenMimeType })
-          : new MediaRecorder(audioStream);
+      const div = document.createElement("div");
+      div.className = "item";
+      div.innerHTML = `<div><b>${tag}:</b> ${text}</div><div class="tr">${translated}</div>`;
+      listEl.prepend(div);
 
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) chunks.push(e.data);
-        };
-
-        mediaRecorder.onstop = async () => {
-          const currentMode = activeMode;
-          const mime = mediaRecorder?.mimeType || chosenMimeType || "audio/mp4";
-          cleanupStream();
-
-          if (!chunks.length || !currentMode) {
-            setStatus("Səs yazılmadı.", false);
-            return;
-          }
-
-          const blob = new Blob(chunks, { type: mime });
-          chunks = [];
-
-          try {
-            setStatus("Səs mətnə çevrilir...", false);
-            const transcript = await transcribeAudio(blob, currentMode.lang);
-            if (!transcript) {
-              setStatus("Nitq aşkarlanmadı. Yenidən cəhd edin.", false);
-              return;
-            }
-
-            setStatus("Tərcümə edilir...", false);
-            const translated = await translateText(transcript, currentMode.src, currentMode.tgt);
-            addLog(currentMode.label, transcript, translated);
-
-            setStatus("Səsləndirilir...", false);
-            speakText(translated, currentMode.ttsLang);
-            setStatus("Hazırdır.", false);
-          } catch (err) {
-            setStatus(err.message || "Emal zamanı xəta baş verdi.", false);
-          }
-        };
-
-        mediaRecorder.start();
-        setStatus(`${activeMode.label} — Səs yazılır... Bitəndə yaşıl düyməyə basın.`, true);
-      } catch (err) {
-        setStatus("Mikrofon açılmadı: " + (err.message || err), false);
-      }
+      statusEl.textContent = "Səsləndirilir...";
+      speak(translated, ttsLang);
+      setTimeout(() => { statusEl.textContent = "Hazırdır"; }, 1200);
     }
 
-    function finishRecording() {
-      if (mediaRecorder && mediaRecorder.state === "recording") {
-        setStatus("Səs göndərilir...", false);
-        mediaRecorder.stop();
+    function listen(recLang, src, tgt, ttsLang, tag) {
+      if (rec) { try { rec.abort(); } catch (_) {} }
+      if (!SR) {
+        statusEl.textContent = "Səs tanıma dəstəklənmir — mətn xanasına yazın.";
+        return;
       }
+      rec = new SR();
+      rec.lang = recLang;
+      rec.interimResults = false;
+      rec.onstart = () => { statusEl.textContent = `${tag} — Danışın...`; };
+      rec.onresult = (e) => {
+        const spoken = e.results[0][0].transcript;
+        translateAndSpeak(spoken, src, tgt, ttsLang, tag);
+      };
+      rec.onerror = (e) => {
+        statusEl.textContent = `Xəta (${e.error}) — Safari-də açın və ya mətn yazın.`;
+      };
+      rec.start();
     }
 
-    function cleanupStream() {
-      if (audioStream) {
-        audioStream.getTracks().forEach(t => t.stop());
-        audioStream = null;
-      }
-      mediaRecorder = null;
-    }
-
-    function cancelAll() {
-      activeMode = null;
-      chunks = [];
-      if (mediaRecorder && mediaRecorder.state !== "inactive") {
-        try { mediaRecorder.stop(); } catch (_) {}
-      }
-      cleanupStream();
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-      setStatus("Dayandırıldı.", false);
-    }
-
-    document.getElementById("btnRecAz").addEventListener("click", () => startRecording("AZ"));
-    document.getElementById("btnRecRu").addEventListener("click", () => startRecording("RU"));
-    document.getElementById("btnFinish").addEventListener("click", finishRecording);
-    document.getElementById("btnCancel").addEventListener("click", cancelAll);
+    document.getElementById("btnAz").onclick = () => listen("az-AZ", "az", "ru", "ru-RU", "Mən");
+    document.getElementById("btnRu").onclick = () => listen("ru-RU", "ru", "az", "az-AZ", "O");
+    document.getElementById("btnSendAz").onclick = () => {
+      translateAndSpeak(inputEl.value, "az", "ru", "ru-RU", "Mən");
+      inputEl.value = "";
+    };
+    document.getElementById("btnSendRu").onclick = () => {
+      translateAndSpeak(inputEl.value, "ru", "az", "az-AZ", "O");
+      inputEl.value = "";
+    };
+    document.getElementById("btnStop").onclick = () => {
+      if (rec) { try { rec.abort(); } catch (_) {} }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      statusEl.textContent = "Dayandırıldı";
+    };
   </script>
 </body>
 </html>
