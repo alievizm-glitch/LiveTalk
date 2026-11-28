@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fasiləsiz AZ ↔ RU Səsli Tərcümə</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0b0f17;
+      color: #f3f6fb;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+    .app {
+      width: 100%;
+      max-width: 520px;
+      background: #141b29;
+      border: 1px solid #243047;
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    h1 { margin: 0; font-size: 1.15rem; text-align: center; }
+    .status {
+      font-size: 0.85rem;
+      color: #9fb0cc;
+      background: #0e1420;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid #1f2a3d;
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #475569;
+      flex-shrink: 0;
+    }
+    .dot.active {
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+    .turn-indicators {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .turn-box {
+      background: #0e1420;
+      border: 1px solid #222e42;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .turn-box.active-az {
+      border-color: #3b82f6;
+      background: rgba(29, 110, 242, 0.16);
+    }
+    .turn-box.active-ru {
+      border-color: #14b8a6;
+      background: rgba(13, 148, 136, 0.16);
+    }
+    .turn-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; }
+    .turn-sub { font-size: 0.75rem; color: #8fa3c4; }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 13px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+    }
+    .btn-auto { background: #16a34a; grid-column: span 2; font-size: 0.98rem; }
+    .btn-az { background: #1d6ef2; }
+    .btn-ru { background: #0d9488; }
+    .btn-stop { background: #b91c1c; grid-column: span 2; padding: 10px; font-size: 0.85rem; }
+    .log {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .card {
+      background: #0e1420;
+      border: 1px solid #222e42;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.9rem;
+    }
+    .meta { font-size: 0.74rem; color: #7e92b2; margin-bottom: 5px; }
+    .original { color: #dce6f7; margin-bottom: 5px; }
+    .translated { color: #4ade80; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Fasiləsiz Dialoq (AZ ↔ RU)</h1>
+
+    <div class="status">
+      <span id="dot" class="dot"></span>
+      <span id="statusText">Hazırdır. Fasiləsiz dialoqu başladın.</span>
+    </div>
+
+    <div class="turn-indicators">
+      <div id="boxAz" class="turn-box" title="Növbəni Azərbaycancaya keçir">
+        <div class="turn-title">🇦🇿 Mən (AZ → RU)</div>
+        <div class="turn-sub">Toxunaraq növbəni seç</div>
+      </div>
+      <div id="boxRu" class="turn-box" title="Növbəni Ruscaya keçir">
+        <div class="turn-title">🇷🇺 Həmsöhbət (RU → AZ)</div>
+        <div class="turn-sub">Toxunaraq növbəni seç</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="btnAutoStart" class="btn-auto">🔄 Fasiləsiz Növbəli Dialoqu Başlat</button>
+      <button id="btnAzOnce" class="btn-az">🎙️ Tək cümlə (AZ)</button>
+      <button id="btnRuOnce" class="btn-ru">🎙️ Tək cümlə (RU)</button>
+      <button id="btnStop" class="btn-stop">⏹ Dayandır</button>
+    </div>
+
+    <div id="log" class="log"></div>
+  </div>
+
+  <script>
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const statusText = document.getElementById("statusText");
+    const dot = document.getElementById("dot");
+    const logEl = document.getElementById("log");
+    const boxAz = document.getElementById("boxAz");
+    const boxRu = document.getElementById("boxRu");
+
+    const MODES = {
+      AZ: { recLang: "az-AZ", src: "az", tgt: "ru", ttsLang: "ru-RU", label: "Mən (AZ → RU)" },
+      RU: { recLang: "ru-RU", src: "ru", tgt: "az", ttsLang: "az-AZ", label: "Həmsöhbət (RU → AZ)" }
+    };
+
+    let recognition = null;
+    let isAutoLoop = false;
+    let isSpeaking = false;
+    let isManualStop = false;
+    let currentTurn = "AZ";
+    let restartTimer = null;
+
+    function setStatus(text, active = false) {
+      statusText.textContent = text;
+      dot.classList.toggle("active", active);
+    }
+
+    function updateTurnUI(turn) {
+      boxAz.classList.toggle("active-az", turn === "AZ");
+      boxRu.classList.toggle("active-ru", turn === "RU");
+    }
+
+    function addLog(directionLabel, original, translated) {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <div class="meta">${directionLabel}</div>
+        <div class="original">Əsl: ${original}</div>
+        <div class="translated">Tərcümə: ${translated}</div>
+      `;
+      logEl.prepend(card);
+    }
+
+    async function translateText(text, sourceLang, targetLang) {
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sourceLang}&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      return data[0].map(item => item[0]).join("");
+    }
+
+    function speakText(text, lang) {
+      return new Promise((resolve) => {
+        if (!("speechSynthesis" in window)) {
+          resolve();
+          return;
+        }
+        isSpeaking = true;
+        window.speechSynthesis.cancel();
+
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = lang;
+        const voices = window.speechSynthesis.getVoices();
+        const shortLang = lang.split("-")[0].toLowerCase();
+        const matched = voices.find(v => v.lang.toLowerCase().startsWith(shortLang));
+        if (matched) utter.voice = matched;
+
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          isSpeaking = false;
+          resolve();
+        };
+
+        utter.onend = finish;
+        utter.onerror = finish;
+
+        // Bəzi mobil brauzerlərdə onend gecikərsə təhlükəsizlik taymeri
+        const fallbackMs = Math.max(2500, text.length * 85);
+        setTimeout(finish, fallbackMs);
+
+        window.speechSynthesis.speak(utter);
+      });
+    }
+
+    function startListening(turnKey) {
+      if (!SpeechRecognition) {
+        setStatus("Bu brauzer səs tanımanı dəstəkləmir. Chrome istifadə edin.", false);
+        return;
+      }
+      if (isManualStop || isSpeaking) return;
+
+      clearTimeout(restartTimer);
+      if (recognition) {
+        try { recognition.abort(); } catch (_) {}
+        recognition = null;
+      }
+
+      currentTurn = turnKey;
+      updateTurnUI(turnKey);
+      const mode = MODES[turnKey];
+
+      recognition = new SpeechRecognition();
+      recognition.lang = mode.recLang;
+      recognition.interimResults = false;
+      recognition.continuous = false;
+
+      let gotResult = false;
+
+      recognition.onstart = () => {
+        setStatus(`${mode.label} — Dinlənilir... Danışın`, true);
+      };
+
+      recognition.onresult = async (event) => {
+        gotResult = true;
+        const transcript = event.results[0][0].transcript.trim();
+        if (!transcript) return;
+
+        setStatus("Tərcümə edilir...", false);
+        try {
+          const translated = await translateText(transcript, mode.src, mode.tgt);
+          addLog(mode.label, transcript, translated);
+
+          setStatus("Səsləndirilir...", false);
+          await speakText(translated, mode.ttsLang);
+
+          if (isAutoLoop && !isManualStop) {
+            const nextTurn = turnKey === "AZ" ? "RU" : "AZ";
+            restartTimer = setTimeout(() => startListening(nextTurn), 350);
+          } else {
+            setStatus("Hazırdır.", false);
+          }
+        } catch (err) {
+          setStatus("Tərcümə xətası. Yenidən dinlənilir...", false);
+          if (isAutoLoop && !isManualStop) {
+            restartTimer = setTimeout(() => startListening(turnKey), 800);
+          }
+        }
+      };
+
+      recognition.onerror = (event) => {
+        if (isManualStop || isSpeaking) return;
+        if (event.error === "no-speech" || event.error === "aborted") {
+          if (isAutoLoop) {
+            restartTimer = setTimeout(() => startListening(turnKey), 300);
+          }
+          return;
+        }
+        setStatus("Mikrofon xətası: " + event.error, false);
+        if (isAutoLoop) {
+          restartTimer = setTimeout(() => startListening(turnKey), 1200);
+        }
+      };
+
+      recognition.onend = () => {
+        if (!gotResult && isAutoLoop && !isManualStop && !isSpeaking) {
+          restartTimer = setTimeout(() => startListening(turnKey), 300);
+        }
+      };
+
+      try {
+        recognition.start();
+      } catch (_) {}
+    }
+
+    function stopAll() {
+      isManualStop = true;
+      isAutoLoop = false;
+      isSpeaking = false;
+      clearTimeout(restartTimer);
+
+      if (recognition) {
+        try { recognition.abort(); } catch (_) {}
+        recognition = null;
+      }
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      updateTurnUI(null);
+      setStatus("Dayandırıldı.", false);
+    }
+
+    document.getElementById("btnAutoStart").addEventListener("click", () => {
+      stopAll();
+      isManualStop = false;
+      isAutoLoop = true;
+      startListening("AZ");
+    });
+
+    document.getElementById("btnAzOnce").addEventListener("click", () => {
+      stopAll();
+      isManualStop = false;
+      isAutoLoop = false;
+      startListening("AZ");
+    });
+
+    document.getElementById("btnRuOnce").addEventListener("click", () => {
+      stopAll();
+      isManualStop = false;
+      isAutoLoop = false;
+      startListening("RU");
+    });
+
+    boxAz.addEventListener("click", () => {
+      if (!isAutoLoop) return;
+      isSpeaking = false;
+      window.speechSynthesis.cancel();
+      startListening("AZ");
+    });
+
+    boxRu.addEventListener("click", () => {
+      if (!isAutoLoop) return;
+      isSpeaking = false;
+      window.speechSynthesis.cancel();
+      startListening("RU");
+    });
+
+    document.getElementById("btnStop").addEventListener("click", stopAll);
+  </script>
+</body>
+</html>
